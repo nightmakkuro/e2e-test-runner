@@ -1,6 +1,6 @@
 {
   "name": "e2e-test-runner",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "private": true,
   "description": "Portable Playwright E2E Test Runner GUI (macOS & Windows)",
   "updateRepo": "nightmakkuro/e2e-test-runner",

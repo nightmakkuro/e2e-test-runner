@@ -1441,6 +1441,21 @@
           <div style="font-size:12px;color:var(--green);">
             ✅ ปลอดภัย: โปรเจกต์, ไฟล์ทดสอบ, Report, วิดีโอ และรหัสผ่านเดิมจะอยู่ครบ 100%
           </div>
+          <div style="border-top:1px dashed var(--border);padding-top:10px;margin-top:2px;">
+            <label class="field-label" for="githubTokenInput" style="display:flex;justify-content:space-between;align-items:center;">
+              <span>🔑 GitHub Token (สำหรับ Private Repo)</span>
+              <span id="githubTokenStatus" style="font-size:11px;font-weight:600;color:var(--muted);">ยังไม่ได้ตั้งค่า</span>
+            </label>
+            <div class="path-row">
+              <input
+                id="githubTokenInput"
+                type="password"
+                class="form-input"
+                placeholder="วาง github_pat_... หรือ ghp_... (ตั้งค่าครั้งเดียว)"
+              />
+              <button class="btn btn-sm" id="btnSaveGithubToken">บันทึก</button>
+            </div>
+          </div>
         </div>
 
         <div class="divider-text">— หรืออัปเดตจากไฟล์ .zip (กรณีไม่ได้ต่อ GitHub) —</div>
@@ -1468,7 +1483,8 @@
 
   <script>
     const state = {
-      version: '2.0.0',
+      version: '2.0.5',
+      hasGithubToken: false,
       projects: [],
       screens: [],
       activeProject: localStorage.getItem('e2e_active_project') || '',
@@ -2044,6 +2060,10 @@
         $('btnVersionUpdate').textContent = `v${state.version} • อัปเดต`;
         $('updateCurrentVer').textContent = `v${state.version}`;
       }
+      if (typeof data.hasGithubToken === 'boolean') {
+        state.hasGithubToken = data.hasGithubToken;
+        updateTokenStatusLabel();
+      }
       if (Array.isArray(data.projects)) state.projects = data.projects;
       if (Array.isArray(data.screens)) state.screens = data.screens;
       if (data.status) state.status = data.status;
@@ -2528,12 +2548,43 @@
       }
     }
 
+    function updateTokenStatusLabel() {
+      const el = $('githubTokenStatus');
+      if (!el) return;
+      if (state.hasGithubToken) {
+        el.textContent = '✅ ตั้งค่า Token แล้ว';
+        el.style.color = '#16a34a';
+      } else {
+        el.textContent = 'ยังไม่ได้ตั้งค่า';
+        el.style.color = 'var(--muted)';
+      }
+    }
+
+    async function saveGithubToken() {
+      const val = $('githubTokenInput').value.trim();
+      try {
+        const res = await api('/api/update/token', {
+          method: 'POST',
+          body: JSON.stringify({ token: val }),
+        });
+        state.hasGithubToken = Boolean(res.hasToken);
+        $('githubTokenInput').value = '';
+        updateTokenStatusLabel();
+        showToast(res.hasToken ? 'บันทึก GitHub Token เรียบร้อยแล้ว' : 'ล้าง GitHub Token แล้ว');
+        await checkGitHubVersion(false);
+      } catch (err) {
+        showToast(`บันทึก Token ไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
     $('btnVersionUpdate').addEventListener('click', () => {
       $('updateStatusBox').style.display = 'none';
       $('updateCurrentVer').textContent = `v${state.version}`;
+      updateTokenStatusLabel();
       openModal('updateModal');
       checkGitHubVersion(false);
     });
+    $('btnSaveGithubToken').addEventListener('click', saveGithubToken);
     $('btnCheckGitHub').addEventListener('click', () => checkGitHubVersion(false));
     $('btnUpdateGitHub').addEventListener('click', updateFromGitHub);
     $('updateDropZone').addEventListener('click', () => $('updateZipInput').click());

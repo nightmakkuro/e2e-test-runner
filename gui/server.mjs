@@ -83,14 +83,25 @@ async function checkGitHubUpdate() {
     'User-Agent': `E2E-Test-Runner/${currentVersion}`,
     'Cache-Control': 'no-cache',
   };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  let url = `https://raw.githubusercontent.com/${repo}/${branch}/package.json?t=${Date.now()}`;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+    headers.Accept = 'application/vnd.github.raw+json';
+    headers['X-GitHub-Api-Version'] = '2022-11-28';
+    url = `https://api.github.com/repos/${repo}/contents/package.json?ref=${encodeURIComponent(branch)}&t=${Date.now()}`;
+  }
 
-  const rawUrl = `https://raw.githubusercontent.com/${repo}/${branch}/package.json?t=${Date.now()}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
   try {
-    const res = await fetch(rawUrl, { headers, signal: controller.signal });
+    const res = await fetch(url, { headers, signal: controller.signal });
     if (!res.ok) {
+      if ((res.status === 404 || res.status === 401 || res.status === 403) && !token) {
+        throw new Error('Repo เป็น Private — กรุณากรอก GitHub Token ด้านล่างก่อนตรวจสอบ');
+      }
+      if (res.status === 401 || res.status === 403) {
+        throw new Error('GitHub Token ไม่ถูกต้องหรือไม่มีสิทธิ์อ่าน Repo นี้ (HTTP ' + res.status + ')');
+      }
       throw new Error(`ไม่สามารถดึงข้อมูลเวอร์ชันจาก GitHub ได้ (HTTP ${res.status})`);
     }
     const remotePkg = await res.json();
@@ -99,6 +110,7 @@ async function checkGitHubUpdate() {
       currentVersion,
       latestVersion,
       hasUpdate: compareSemver(latestVersion, currentVersion) > 0,
+      hasToken: Boolean(token),
       repo,
       branch,
     };
@@ -111,7 +123,11 @@ async function downloadGitHubUpdateZip() {
   const currentVersion = getAppVersion();
   const { repo, branch, token } = getUpdateConfig();
   const headers = { 'User-Agent': `E2E-Test-Runner/${currentVersion}` };
-  if (token) headers.Authorization = `Bearer ${token}`;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+    headers.Accept = 'application/vnd.github+json';
+    headers['X-GitHub-Api-Version'] = '2022-11-28';
+  }
 
   const zipUrl = token
     ? `https://api.github.com/repos/${repo}/zipball/${encodeURIComponent(branch)}`
@@ -122,6 +138,9 @@ async function downloadGitHubUpdateZip() {
   try {
     const res = await fetch(zipUrl, { headers, redirect: 'follow', signal: controller.signal });
     if (!res.ok) {
+      if ((res.status === 404 || res.status === 401 || res.status === 403) && !token) {
+        throw new Error('Repo เป็น Private — กรุณากรอก GitHub Token ด้านล่างก่อนอัปเดต');
+      }
       throw new Error(`ดาวน์โหลดแพ็กเกจจาก GitHub ไม่สำเร็จ (HTTP ${res.status})`);
     }
     const arrayBuf = await res.arrayBuffer();
@@ -358,6 +377,22 @@ function getSafeSettings(projectName) {
     testUser: merged.TEST_USER || '',
     presentationMode: (rootEnv.PRESENTATION_MODE || 'true').toLowerCase() !== 'false',
   };
+}
+
+function updateGithubToken(token) {
+  const clean = String(token || '').trim();
+  let content = fs.existsSync(ROOT_ENV_PATH) ? fs.readFileSync(ROOT_ENV_PATH, 'utf8') : '';
+  if (clean) {
+    if (/^GITHUB_TOKEN=/m.test(content)) {
+      content = content.replace(/^GITHUB_TOKEN=.*$/m, `GITHUB_TOKEN=${clean}`);
+    } else {
+      content = `${content.trimEnd()}\nGITHUB_TOKEN=${clean}\n`;
+    }
+  } else {
+    content = content.replace(/^GITHUB_TOKEN=.*\r?\n?/gm, '');
+  }
+  fs.writeFileSync(ROOT_ENV_PATH, content.replace(/^\n+/, ''), 'utf8');
+  return { hasToken: Boolean(clean) };
 }
 
 function updatePresentationMode(enabled) {
@@ -1378,11 +1413,20 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && pathname === '/api/state') {
       sendJson(res, 200, {
         version: getAppVersion(),
+        hasGithubToken: Boolean(getUpdateConfig().token),
         projects: getAllProjects(),
         screens: getAllScreens(),
         status: getRunnerStatus(),
         settings: getSafeSettings(),
       });
+      return;
+    }
+
+    // Save or clear GitHub Token (for Private Repo updates)
+    if (req.method === 'POST' && pathname === '/api/update/token') {
+      const body = await readJsonBody(req);
+      const resToken = updateGithubToken(body.token);
+      sendJson(res, 200, { ok: true, ...resToken });
       return;
     }
 
