@@ -1,0 +1,29 @@
+# Dependencies & Runtime
+node_modules/
+runtime/
+dist/
+
+# Secrets & Environment
+.env
+**/.env
+playwright/.auth/
+
+# Test Outputs, Reports & Videos
+test-results/
+playwright-report/
+reports/
+**/report/
+**/report-dashboard.html
+**/videos/
+gui/registry.json
+
+# Private Project Test Suites & Local Skills (keep Public repo generic & safe)
+Cashier/
+skills/
+open-custom-report.command
+run-e2e.command
+
+# OS & Logs
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,2670 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E2E Test Runner</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0b1120;
+      --surface: #131c31;
+      --surface-2: #1a2640;
+      --border: #263552;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --green: #4ade80;
+      --green-bg: rgba(34, 197, 94, 0.16);
+      --red: #f87171;
+      --red-bg: rgba(239, 68, 68, 0.18);
+      --purple: #c084fc;
+      --purple-bg: rgba(168, 85, 247, 0.18);
+      --slate-bg: #1e293b;
+      --radius: 14px;
+      --shadow: 0 2px 6px rgba(0, 0, 0, 0.35), 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Sarabun", "Noto Sans Thai", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 22px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      box-shadow: 0 4px 10px rgba(37, 99, 235, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .env-pill {
+      background: var(--slate-bg);
+      border: 1px solid var(--border);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: #cbd5e1;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Project Bar */
+    .project-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 22px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      overflow-x: auto;
+    }
+
+    .project-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+
+    .proj-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #cbd5e1;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s;
+      white-space: nowrap;
+    }
+    .proj-tab:hover {
+      border-color: #60a5fa;
+      background: rgba(59, 130, 246, 0.18);
+      color: #f8fafc;
+    }
+    .proj-tab.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .proj-count {
+      font-size: 11px;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0;
+    }
+    .proj-tab.active .proj-count {
+      background: rgba(255, 255, 255, 0.24);
+      color: #fff;
+    }
+    .proj-gear {
+      display: inline-grid;
+      place-items: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      margin-left: 2px;
+      margin-right: -4px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: background 0.14s, color 0.14s, transform 0.18s, box-shadow 0.14s;
+    }
+    .proj-gear:hover {
+      background: #334155;
+      color: #ffffff;
+      transform: rotate(45deg);
+    }
+    .proj-tab.active .proj-gear {
+      background: rgba(255, 255, 255, 0.96);
+      border-color: #ffffff;
+      color: #1d4ed8;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+    .proj-tab.active .proj-gear:hover {
+      background: #ffffff;
+      color: #1e40af;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Toggle Switch */
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+    .toggle-wrap input { display: none; }
+    .toggle-track {
+      width: 34px;
+      height: 20px;
+      background: #334155;
+      border-radius: 999px;
+      position: relative;
+      transition: background 0.18s;
+    }
+    .toggle-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 0.18s;
+    }
+    .toggle-wrap input:checked + .toggle-track { background: var(--primary); }
+    .toggle-wrap input:checked + .toggle-track::after { transform: translateX(14px); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .btn:hover:not(:disabled) {
+      background: #283548;
+      border-color: #475569;
+      transform: translateY(-0.5px);
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+    .btn-danger {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #b91c1c;
+      border-color: #b91c1c;
+    }
+    .btn-danger-soft {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: #fca5a5;
+    }
+    .btn-danger-soft:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.24);
+      border-color: #f87171;
+      color: #fecaca;
+    }
+    .btn-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      padding: 6px 9px;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      background: var(--slate-bg);
+      color: var(--text);
+    }
+    .btn-sm {
+      padding: 6px 11px;
+      font-size: 12.5px;
+      border-radius: 8px;
+    }
+
+    /* Main Workspace (Full-width clean layout) */
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 18px 24px 80px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .left-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-height: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* KPI Strip */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 14px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 800;
+      margin-top: 2px;
+      line-height: 1.2;
+    }
+    .kpi-value.green { color: var(--green); }
+    .kpi-value.red { color: var(--red); }
+    .kpi-value.slate { color: #94a3b8; }
+
+    /* Search Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .search-input, .form-input, .form-select {
+      width: 100%;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+    .search-input::placeholder, .form-input::placeholder {
+      color: #64748b;
+    }
+    .search-input:focus, .form-input:focus, .form-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+    }
+
+    /* Screen Overview Grid (Outer Level) */
+    .group-grid {
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+      padding: 2px 4px 16px 2px;
+      flex: 1;
+      min-height: 0;
+      align-content: start;
+    }
+
+    .group-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      transition: transform 0.15s, border-color 0.16s, box-shadow 0.16s;
+    }
+    .group-card:hover {
+      border-color: #3b82f6;
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(37, 99, 235, 0.22);
+    }
+    .group-card.is-running {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+    }
+
+    .group-code-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 8px;
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.42);
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+    }
+
+    .group-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #e2e8f0;
+      line-height: 1.4;
+    }
+
+    .mode-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: #334155;
+    }
+    .mode-pill-keep {
+      background: #f0fdf4;
+      border-color: #bbf7d0;
+      color: #166534;
+    }
+    .mode-pill-delete {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #9a3412;
+    }
+    .mode-pill-other {
+      background: #f5f3ff;
+      border-color: #ddd6fe;
+      color: #5b21b6;
+    }
+
+    .group-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: auto;
+    }
+    .group-enter-hint {
+      color: var(--primary);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* Screen Detail View (Inner Level) */
+    .detail-view {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .detail-header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+    .detail-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .detail-title-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .detail-title-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .detail-subtitle {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .split-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .split-columns.single-col {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    @media (max-width: 920px) {
+      .split-columns {
+        grid-template-columns: minmax(0, 1fr);
+        overflow-y: auto;
+      }
+    }
+
+    .mode-pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .mode-pane.pane-keep { border-top: 4px solid #22c55e; }
+    .mode-pane.pane-delete { border-top: 4px solid #f97316; }
+    .mode-pane.pane-other { border-top: 4px solid #3b82f6; }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+    .pane-head-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .pane-head-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .pane-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 0;
+    }
+
+    .run-card {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      transition: border-color 0.16s, box-shadow 0.16s;
+    }
+    .run-card:hover {
+      border-color: #3b82f6;
+    }
+    .run-card.is-running {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.24);
+    }
+
+    .tag-run-count {
+      background: rgba(14, 165, 233, 0.16);
+      color: #7dd3fc;
+      border-color: rgba(56, 189, 248, 0.38);
+    }
+    .tag-mode-sub {
+      background: rgba(234, 179, 8, 0.16);
+      color: #fde047;
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+
+    .history-strip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .hist-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .hist-dot.passed { background: var(--green); }
+    .hist-dot.failed { background: var(--red); }
+    .hist-dot.stopped { background: #94a3b8; }
+
+    /* Screen Cards List */
+    .screen-list {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 4px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+    .card.is-running {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .screen-code {
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .tag-project {
+      background: #1e293b;
+      color: #cbd5e1;
+      border-color: #334155;
+    }
+    .tag-round-1 {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border-color: rgba(59, 130, 246, 0.4);
+    }
+    .tag-round-multi {
+      background: var(--purple-bg);
+      color: #d8b4fe;
+      border-color: rgba(192, 132, 252, 0.4);
+    }
+    .tag-spec {
+      background: #172033;
+      color: #94a3b8;
+      border-color: #293754;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-weight: 500;
+    }
+
+    .card-subtitle {
+      font-size: 13px;
+      color: #cbd5e1;
+      margin-top: 4px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-pass { background: var(--green-bg); color: #86efac; }
+    .status-fail { background: var(--red-bg); color: #fca5a5; }
+    .status-idle { background: var(--slate-bg); color: #94a3b8; }
+    .status-running {
+      background: rgba(59, 130, 246, 0.24);
+      color: #93c5fd;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Floating Live Log Button & Drawer */
+    .log-fab {
+      position: fixed;
+      right: 22px;
+      bottom: 20px;
+      z-index: 900;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.28);
+      transition: transform 0.16s, background 0.16s, box-shadow 0.16s;
+    }
+    .log-fab:hover {
+      background: #1e293b;
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(15, 23, 42, 0.34);
+    }
+    .log-fab-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .log-fab.is-running {
+      border-color: #3b82f6;
+      background: #1e3a8a;
+    }
+    .log-fab.is-running .log-fab-dot {
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+
+    .console-drawer {
+      position: fixed;
+      right: 22px;
+      bottom: 72px;
+      width: min(620px, calc(100vw - 44px));
+      height: min(440px, calc(100vh - 140px));
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--radius);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid #334155;
+      box-shadow: 0 22px 54px rgba(15, 23, 42, 0.45);
+      z-index: 950;
+    }
+    .console-drawer.open { display: flex; }
+
+    .console-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: #1e293b;
+      border-bottom: 1px solid #334155;
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .console-dots { display: flex; align-items: center; gap: 6px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ef4444; }
+    .dot-y { background: #f59e0b; }
+    .dot-g { background: #22c55e; }
+
+    .console-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+      font-size: 11.5px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .log-line { margin-bottom: 3px; }
+    .log-stderr { color: #fca5a5; }
+    .log-system { color: #7dd3fc; font-weight: 600; }
+    .log-empty {
+      color: #64748b;
+      text-align: center;
+      margin-top: 32px;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 13px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.76);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      width: min(1140px, 95vw);
+      height: min(820px, 90vh);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+    .modal.modal-sm {
+      width: min(560px, 94vw);
+      height: auto;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .modal-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+
+    .modal-body {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .report-iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #fff;
+    }
+
+    /* Video Player Layout (Full-Width Single Merged Video) */
+    .video-stage {
+      background: #020617;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 20px;
+      gap: 12px;
+      flex: 1;
+      min-height: 0;
+    }
+    .video-stage video {
+      width: 100%;
+      max-height: calc(100% - 54px);
+      border-radius: 10px;
+      background: #000;
+    }
+    .video-controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      color: #cbd5e1;
+      font-size: 12.5px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .video-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    .speed-group { display: flex; align-items: center; gap: 6px; }
+    .speed-btn {
+      padding: 4px 9px;
+      border-radius: 7px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #e2e8f0;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .speed-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    /* Import & Project Modals */
+    .modal-form {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .field-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+    }
+    .import-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .import-card {
+      border: 1.5px dashed #334155;
+      border-radius: 12px;
+      padding: 16px 12px;
+      text-align: center;
+      background: #0f172a;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .import-card:hover {
+      border-color: var(--primary);
+      background: rgba(59, 130, 246, 0.15);
+    }
+    .import-card .emoji { font-size: 24px; display: block; margin-bottom: 5px; }
+    .import-card strong { font-size: 13px; display: block; color: #f8fafc; }
+    .import-card span { font-size: 11.5px; color: var(--muted); }
+
+    .divider-text { text-align: center; font-size: 12px; color: var(--muted); }
+    .path-row { display: flex; gap: 8px; }
+
+    .drop-zone {
+      border: 2px dashed #3b82f6;
+      border-radius: 12px;
+      padding: 18px 14px;
+      text-align: center;
+      background: rgba(59, 130, 246, 0.12);
+      color: #e0f2fe;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .drop-zone:hover, .drop-zone.dragover {
+      border-color: #60a5fa;
+      background: rgba(59, 130, 246, 0.22);
+    }
+    .drop-zone strong { display: block; font-size: 13.5px; margin-bottom: 4px; color: #f8fafc; }
+    .drop-zone span { font-size: 12px; color: #93c5fd; }
+
+    .global-drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      backdrop-filter: blur(4px);
+      border: 4px dashed var(--primary);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 3000;
+      pointer-events: none;
+    }
+    .global-drop-overlay.active { display: flex; }
+    .global-drop-box {
+      background: #131c31;
+      border: 1px solid #3b82f6;
+      padding: 24px 36px;
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      text-align: center;
+      font-size: 16px;
+      font-weight: 700;
+      color: #93c5fd;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s;
+      z-index: 2000;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .version-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s, border-color 0.14s, color 0.14s;
+    }
+    .version-btn:hover {
+      background: rgba(59, 130, 246, 0.28);
+      border-color: #60a5fa;
+      color: #ffffff;
+    }
+
+    .version-btn.has-update {
+      border-color: rgba(74, 222, 128, 0.55);
+      background: rgba(34, 197, 94, 0.2);
+      color: #86efac;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+    .update-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .update-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 20px;
+      background: var(--surface);
+      border: 1px dashed #334155;
+      border-radius: var(--radius);
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">▶</div>
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h1>E2E Test Runner</h1>
+            <button
+              type="button"
+              id="btnVersionUpdate"
+              class="version-btn"
+              title="คลิกเพื่ออัปเดตเวอร์ชันจากไฟล์ .zip (ข้อมูลโปรเจกต์/Report/วิดีโอเดิมยังอยู่ครบ)"
+            >v2.0.0 • อัปเดต</button>
+          </div>
+          <div class="brand-sub">
+            <span>ศูนย์ควบคุมการทดสอบอัตโนมัติ (Playwright)</span>
+            <span id="envBadge" class="env-pill">กำลังโหลด...</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <label class="toggle-wrap" title="เปิดเพื่อแสดงเคอร์เซอร์และสโลว์จังหวะสำหรับพรีเซนต์ ปิดเพื่อรันเร็ว">
+          <input type="checkbox" id="presentationToggle" />
+          <span class="toggle-track"></span>
+          <span>โหมดนำเสนอ</span>
+        </label>
+
+        <button class="btn" id="btnImport">นำเข้าไฟล์</button>
+        <button class="btn btn-danger" id="btnStop" style="display: none;">⏹ หยุดทดสอบ</button>
+        <button class="btn btn-danger-soft btn-sm" id="btnShutdown" title="ปิดแอพและหยุดเซิร์ฟเวอร์ทันที">⏻ ปิดแอพ</button>
+      </div>
+    </header>
+
+    <!-- Multi-Project Switcher Bar -->
+    <nav class="project-bar">
+      <div class="project-tabs" id="projectTabs"></div>
+      <button class="btn btn-sm" id="btnNewProject">+ สร้างโปรเจกต์ใหม่</button>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Outer Overview View (Grouped by Screen Code) -->
+      <section class="left-pane" id="overviewSection">
+        <!-- KPI Summary -->
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-label">หน้าจอทั้งหมด</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">ผ่านทั้งหมด</div>
+            <div class="kpi-value green" id="kpiPassed">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">มีเคสไม่ผ่าน</div>
+            <div class="kpi-value red" id="kpiFailed">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">ยังไม่เคยรัน</div>
+            <div class="kpi-value slate" id="kpiIdle">0</div>
+          </div>
+        </div>
+
+        <!-- Search -->
+        <div class="filter-bar">
+          <input
+            type="text"
+            id="searchInput"
+            class="search-input"
+            placeholder="ค้นหารหัสหน้าจอ หรือชื่อหน้าจอ เช่น RVP01001, ARP01002, บันทึกรายได้..."
+          />
+        </div>
+
+        <!-- Screen Group Cards -->
+        <div class="group-grid" id="screenList"></div>
+      </section>
+
+      <!-- Inner Detail View (Keep vs Delete Split View) -->
+      <section class="detail-view" id="detailSection" style="display: none;"></section>
+    </main>
+  </div>
+
+  <!-- Floating Log Toggle Button & Drawer -->
+  <button class="log-fab" id="logFab" title="เปิด/ซ่อน Live Test Log (สำหรับ Dev)">
+    <span class="log-fab-dot"></span>
+    <span id="logFabLabel">ดู Log</span>
+  </button>
+
+  <aside class="console-drawer" id="consoleDrawer">
+    <div class="console-head">
+      <div class="console-dots">
+        <span class="dot dot-r"></span>
+        <span class="dot dot-y"></span>
+        <span class="dot dot-g"></span>
+        <span style="margin-left: 6px;" id="consoleTitle">Live Test Log</span>
+      </div>
+      <div class="action-group">
+        <button class="btn btn-sm" id="btnClearLog" style="background:#334155;border-color:#475569;color:#e2e8f0;">
+          ล้าง Log
+        </button>
+        <button class="btn btn-sm" id="btnCloseLog" style="background:#334155;border-color:#475569;color:#e2e8f0;">
+          ✕ ซ่อน
+        </button>
+      </div>
+    </div>
+    <div class="console-body" id="consoleBody">
+      <div class="log-empty">กดปุ่ม "▶ รันทดสอบ" ที่รายการใดก็ได้ เพื่อดูผลการทำงานแบบสดๆ ที่นี่</div>
+    </div>
+  </aside>
+
+  <!-- Report Modal -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="reportModalTitle">รายงานผลการทดสอบ</h2>
+        <div class="action-group">
+          <button class="btn btn-sm" id="btnOpenReportExternal">↗ เปิดในแท็บใหม่</button>
+          <button class="btn btn-sm" onclick="closeModal('reportModal')">✕ ปิด</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <iframe id="reportFrame" class="report-iframe" src="about:blank"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- Video Modal -->
+  <div class="modal-backdrop" id="videoModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 id="videoModalTitle">วิดีโอย้อนหลัง (คลิปรวม)</h2>
+        <div class="action-group">
+          <button class="btn btn-sm" id="btnOpenVideoFolder">📂 เปิดโฟลเดอร์วิดีโอ</button>
+          <button class="btn btn-sm" onclick="closeModal('videoModal')">✕ ปิด</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="video-stage">
+          <video id="videoPlayer" controls playsinline></video>
+          <div class="video-controls-bar">
+            <div class="action-group">
+              <select id="videoSourceSelect" class="video-select"></select>
+              <span id="videoCurrentLabel">-</span>
+            </div>
+            <div class="speed-group">
+              <span>ความเร็ว:</span>
+              <button class="speed-btn active" data-rate="1">1x</button>
+              <button class="speed-btn" data-rate="1.5">1.5x</button>
+              <button class="speed-btn" data-rate="2">2x</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import Modal -->
+  <div class="modal-backdrop" id="importModal">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2>นำเข้าไฟล์ทดสอบ (.spec.ts)</h2>
+        <button class="btn btn-sm" onclick="closeModal('importModal')">✕ ปิด</button>
+      </div>
+      <div class="modal-form">
+        <div>
+          <label class="field-label" for="importProjectSelect">โปรเจกต์ปลายทาง</label>
+          <select id="importProjectSelect" class="form-select"></select>
+        </div>
+
+        <div class="drop-zone" id="dropZone">
+          <div style="font-size:26px;margin-bottom:4px;">📥</div>
+          <strong>ลากไฟล์ .spec.ts มาวางตรงนี้ หรือคลิกเพื่อเลือกไฟล์</strong>
+          <span>หากเคยนำเข้าหน้าจอนี้แล้ว ระบบจะสร้างเป็น <b>รอบที่ 2, รอบที่ 3, ...</b> ให้อัตโนมัติ</span>
+          <input type="file" id="fileUploadInput" multiple accept=".ts,.js" style="display:none;" />
+        </div>
+
+        <div class="import-grid">
+          <button class="import-card" id="btnPickFile">
+            <span class="emoji">📄</span>
+            <strong>เลือกไฟล์จากเครื่อง</strong>
+            <span>เลือกไฟล์ .spec.ts ได้หลายไฟล์</span>
+          </button>
+          <button class="import-card" id="btnPickFolder">
+            <span class="emoji">📁</span>
+            <strong>เลือกทั้งโฟลเดอร์</strong>
+            <span>ดึงทุก .spec.ts ในโฟลเดอร์</span>
+          </button>
+        </div>
+
+        <div class="divider-text">— หรือวาง Path ของไฟล์ .spec.ts / โฟลเดอร์โดยตรง —</div>
+
+        <div class="path-row">
+          <input
+            type="text"
+            id="importPathInput"
+            class="search-input"
+            placeholder="/Users/.../rvp01002-crud.spec.ts"
+          />
+          <button class="btn btn-primary" id="btnImportPath">เพิ่ม</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Project Modal -->
+  <div class="modal-backdrop" id="projectModal">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2>สร้างโปรเจกต์ใหม่</h2>
+        <button class="btn btn-sm" onclick="closeModal('projectModal')">✕ ปิด</button>
+      </div>
+      <div class="modal-form">
+        <div>
+          <label class="field-label" for="newProjName">ชื่อโปรเจกต์ *</label>
+          <input id="newProjName" class="form-input" placeholder="เช่น HR, Procurement, Accounting" />
+        </div>
+        <div>
+          <label class="field-label" for="newProjUrl">URL ปลายทาง (ไม่บังคับ — หากว่างจะใช้ค่ากลางจาก .env)</label>
+          <input id="newProjUrl" class="form-input" placeholder="https://example.com/app" />
+        </div>
+        <div class="import-grid">
+          <div>
+            <label class="field-label" for="newProjUser">TEST_USER (ไม่บังคับ)</label>
+            <input id="newProjUser" class="form-input" placeholder="username" />
+          </div>
+          <div>
+            <label class="field-label" for="newProjPass">TEST_PASS (ไม่บังคับ)</label>
+            <input id="newProjPass" type="password" class="form-input" placeholder="password" />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px;">
+          <button class="btn" onclick="closeModal('projectModal')">ยกเลิก</button>
+          <button class="btn btn-primary" id="btnCreateProject">สร้างโปรเจกต์</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Project Modal -->
+  <div class="modal-backdrop" id="editProjectModal">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2 id="editProjTitle">แก้ไขค่าโปรเจกต์</h2>
+        <button class="btn btn-sm" onclick="closeModal('editProjectModal')">✕ ปิด</button>
+      </div>
+      <div class="modal-form">
+        <input type="hidden" id="editProjCurrentName" />
+        <div>
+          <label class="field-label" for="editProjName">ชื่อโปรเจกต์ *</label>
+          <input id="editProjName" class="form-input" placeholder="ชื่อโปรเจกต์" />
+        </div>
+        <div>
+          <label class="field-label" for="editProjUrl">URL ปลายทาง (BASE_URL)</label>
+          <input id="editProjUrl" class="form-input" placeholder="https://example.com/app" />
+        </div>
+        <div class="import-grid">
+          <div>
+            <label class="field-label" for="editProjUser">TEST_USER</label>
+            <input id="editProjUser" class="form-input" placeholder="username" />
+          </div>
+          <div>
+            <label class="field-label" for="editProjPass">TEST_PASS (ใหม่)</label>
+            <input id="editProjPass" type="password" class="form-input" placeholder="เว้นว่างหากใช้รหัสผ่านเดิม" />
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:12px;border-top:1px solid var(--border);">
+          <button class="btn btn-danger-soft" id="btnDeleteProject">🗑 ลบโปรเจกต์นี้</button>
+          <div class="action-group">
+            <button class="btn" onclick="closeModal('editProjectModal')">ยกเลิก</button>
+            <button class="btn btn-primary" id="btnSaveProject">💾 บันทึกการแก้ไข</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Update Version Modal -->
+  <div class="modal-backdrop" id="updateModal">
+    <div class="modal modal-sm">
+      <div class="modal-head">
+        <h2>อัปเดตเวอร์ชันโปรแกรม</h2>
+        <button class="btn btn-sm" onclick="closeModal('updateModal')">✕ ปิด</button>
+      </div>
+      <div class="modal-form">
+        <div class="update-box">
+          <div class="update-row">
+            <div>
+              <div style="font-weight:700;color:var(--text);">☁️ อัปเดตออนไลน์จาก GitHub</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+                ปัจจุบัน: <strong id="updateCurrentVer" style="color:var(--text);">v2.0.0</strong>
+                • ล่าสุด: <strong id="updateLatestVer" style="color:#93c5fd;">กำลังตรวจสอบ...</strong>
+              </div>
+            </div>
+            <button class="btn btn-sm" id="btnCheckGitHub">🔄 ตรวจสอบ</button>
+          </div>
+          <button class="btn btn-primary" id="btnUpdateGitHub" style="width:100%;">
+            ⬇ อัปเดตจาก GitHub ทันที
+          </button>
+          <div style="font-size:12px;color:var(--green);">
+            ✅ ปลอดภัย: โปรเจกต์, ไฟล์ทดสอบ, Report, วิดีโอ และรหัสผ่านเดิมจะอยู่ครบ 100%
+          </div>
+        </div>
+
+        <div class="divider-text">— หรืออัปเดตจากไฟล์ .zip (กรณีไม่ได้ต่อ GitHub) —</div>
+
+        <div class="drop-zone" id="updateDropZone">
+          <div style="font-size:24px;margin-bottom:4px;">📦</div>
+          <strong>คลิกเลือกไฟล์ .zip เวอร์ชันใหม่ (หรือลากมาวางที่นี่)</strong>
+          <span>ระบบจะอัปเดตและรีสตาร์ทหน้าเว็บให้อัตโนมัติภายใน 2 วินาที</span>
+          <input type="file" id="updateZipInput" accept=".zip,application/zip" style="display:none;" />
+        </div>
+
+        <div id="updateStatusBox" style="display:none;font-size:13px;font-weight:600;color:#93c5fd;text-align:center;padding:6px 0;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="global-drop-overlay" id="globalDropOverlay">
+    <div class="global-drop-box">
+      <div style="font-size:36px;margin-bottom:6px;">📥</div>
+      <div id="globalDropText">วางไฟล์ .spec.ts เพื่อ Import เข้าระบบทันที</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const state = {
+      version: '2.0.0',
+      projects: [],
+      screens: [],
+      activeProject: localStorage.getItem('e2e_active_project') || '',
+      activeGroupKey: null, // "<project>::<groupCode>" when drilled into a screen
+      status: { running: false, currentUid: null, currentLabel: null, queue: [] },
+      settings: { baseUrl: '', testUser: '', presentationMode: true },
+      activeReportUrl: null,
+      activeVideoUid: null,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showToast(msg) {
+      const el = $('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 3200);
+    }
+
+    function formatDuration(ms) {
+      if (!ms || ms < 0) return '-';
+      const sec = Math.round(ms / 1000);
+      if (sec < 60) return `${sec} วินาที`;
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m} นาที ${s} วินาที`;
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return '0 B';
+      const mb = bytes / (1024 * 1024);
+      if (mb >= 1) return `${mb.toFixed(1)} MB`;
+      return `${Math.round(bytes / 1024)} KB`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function ensureActiveProject() {
+      const names = state.projects.map((p) => p.name);
+      if (state.activeProject === 'ALL' && names.length > 1) return;
+      if (!names.includes(state.activeProject)) {
+        state.activeProject = names[0] || '';
+        if (state.activeProject) localStorage.setItem('e2e_active_project', state.activeProject);
+      }
+    }
+
+    function getTargetProjectForImport() {
+      if (state.activeProject && state.activeProject !== 'ALL') return state.activeProject;
+      return state.projects[0]?.name || '';
+    }
+
+    function renderProjectBar() {
+      ensureActiveProject();
+      const tabsEl = $('projectTabs');
+      const totalGroupsAll = buildScreenGroups(state.screens).length;
+
+      const tabs = [];
+      for (const p of state.projects) {
+        const active = state.activeProject === p.name ? 'active' : '';
+        const badgeCount = typeof p.groupCount === 'number' ? p.groupCount : p.screenCount;
+        tabs.push(`
+          <div class="proj-tab ${active}" role="button" tabindex="0" onclick="selectProject('${escapeHtml(p.name)}')">
+            <span>📁 ${escapeHtml(p.name)}</span>
+            <span class="proj-count">${badgeCount}</span>
+            <button
+              type="button"
+              class="proj-gear"
+              title="แก้ไข / ลบโปรเจกต์ ${escapeHtml(p.name)}"
+              onclick="event.stopPropagation(); openEditProjectModal('${escapeHtml(p.name)}')"
+            >⚙</button>
+          </div>
+        `);
+      }
+
+      if (state.projects.length > 1) {
+        const activeAll = state.activeProject === 'ALL' ? 'active' : '';
+        tabs.push(`
+          <div class="proj-tab ${activeAll}" role="button" tabindex="0" onclick="selectProject('ALL')">
+            <span>ทุกโปรเจกต์</span>
+            <span class="proj-count">${totalGroupsAll}</span>
+          </div>
+        `);
+      }
+
+      tabsEl.innerHTML = tabs.join('');
+
+      // Sync import modal project dropdown
+      const sel = $('importProjectSelect');
+      const currentVal = sel.value;
+      sel.innerHTML = state.projects
+        .map((p) => `<option value="${escapeHtml(p.name)}">${escapeHtml(p.name)}</option>`)
+        .join('');
+      const target = getTargetProjectForImport();
+      if (state.projects.some((p) => p.name === currentVal)) sel.value = currentVal;
+      else if (target) sel.value = target;
+
+      renderSettings();
+    }
+
+    function selectProject(name) {
+      state.activeProject = name;
+      state.activeGroupKey = null;
+      localStorage.setItem('e2e_active_project', name);
+      renderProjectBar();
+      renderStatusControls();
+      renderScreens();
+    }
+
+    function openGroup(groupKey) {
+      state.activeGroupKey = groupKey;
+      renderStatusControls();
+      renderScreens();
+    }
+
+    function backToOverview() {
+      state.activeGroupKey = null;
+      renderStatusControls();
+      renderScreens();
+    }
+
+    function getModeLabel(mode) {
+      switch (mode) {
+        case 'keep':
+          return { icon: '💾', short: 'ไม่ลบข้อมูล', title: 'ทดสอบแบบไม่ลบข้อมูล' };
+        case 'delete':
+          return { icon: '🧹', short: 'ลบข้อมูล', title: 'ทดสอบแบบลบข้อมูล' };
+        case 'report':
+          return { icon: '📊', short: 'Report', title: 'ทดสอบรายงาน (Report)' };
+        case 'update':
+          return { icon: '✏️', short: 'Update', title: 'ทดสอบค้นหา / แก้ไขข้อมูล' };
+        case 'process':
+          return { icon: '⚙️', short: 'Process', title: 'ทดสอบประมวลผล (Process)' };
+        default:
+          return { icon: '📋', short: 'ทั่วไป', title: 'รายการทดสอบของหน้าจอนี้' };
+      }
+    }
+
+    function buildScreenGroups(screenList) {
+      const map = new Map();
+      for (const s of screenList || []) {
+        const groupCode = s.groupCode || s.code;
+        const key = `${s.project}::${groupCode}`;
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            project: s.project,
+            groupCode,
+            title: s.cleanTitle || s.screenTitle || groupCode,
+            items: [],
+            leftItems: [], // keep, report, update, process, general
+            deleteItems: [], // delete
+          });
+        }
+        const g = map.get(key);
+        g.items.push(s);
+        if (s.mode === 'delete') g.deleteItems.push(s);
+        else g.leftItems.push(s);
+
+        // Prefer a richer Thai title over raw screen code
+        const cand = s.cleanTitle || '';
+        if (cand && cand.toUpperCase() !== groupCode && g.title.toUpperCase() === groupCode) {
+          g.title = cand;
+        }
+      }
+
+      const groups = Array.from(map.values()).map((g) => {
+        const sortByLatestRound = (a, b) => {
+          // Put explicit 'keep' above legacy 'general', then newest round first
+          const modeRank = (m) => (m === 'keep' ? 0 : m === 'delete' ? 0 : 1);
+          const mr = modeRank(a.mode) - modeRank(b.mode);
+          if (mr !== 0) return mr;
+          if (b.round !== a.round) return b.round - a.round;
+          return a.folderName.localeCompare(b.folderName, undefined, { numeric: true });
+        };
+        g.leftItems.sort(sortByLatestRound);
+        g.deleteItems.sort(sortByLatestRound);
+
+        let totalRuns = 0;
+        let ranItems = 0;
+        let failedItems = 0;
+        let passedItems = 0;
+        let latestRunText = '';
+        let latestMtime = 0;
+        let isRunning = false;
+        let isQueued = false;
+
+        for (const s of g.items) {
+          totalRuns += Number(s.runCount || 0);
+          if (state.status.running && state.status.currentUid === s.uid) isRunning = true;
+          if (state.status.running && (state.status.queue || []).includes(s.uid)) isQueued = true;
+          if (s.summary) {
+            ranItems++;
+            if (s.summary.failed > 0) failedItems++;
+            else passedItems++;
+            const ts = s.mergedVideo?.mtimeMs || 0;
+            if (s.summary.generatedAtThai && (!latestRunText || ts >= latestMtime)) {
+              latestRunText = s.summary.generatedAtThai;
+              latestMtime = ts;
+            }
+          }
+        }
+
+        let overallStatus = 'idle';
+        if (isRunning) overallStatus = 'running';
+        else if (isQueued) overallStatus = 'queued';
+        else if (failedItems > 0) overallStatus = 'fail';
+        else if (ranItems > 0) overallStatus = 'pass';
+
+        return {
+          ...g,
+          totalRuns,
+          ranItems,
+          failedItems,
+          passedItems,
+          latestRunText,
+          overallStatus,
+        };
+      });
+
+      return groups.sort((a, b) => {
+        const cmp = a.groupCode.localeCompare(b.groupCode, undefined, { numeric: true });
+        if (cmp !== 0) return cmp;
+        return a.project.localeCompare(b.project, undefined, { numeric: true });
+      });
+    }
+
+    function getActiveGroup() {
+      if (!state.activeGroupKey) return null;
+      const groups = buildScreenGroups(state.screens);
+      return groups.find((g) => g.key === state.activeGroupKey) || null;
+    }
+
+    function renderSettings() {
+      $('presentationToggle').checked = Boolean(state.settings.presentationMode);
+      const activeProj = state.projects.find((p) => p.name === state.activeProject);
+      const rawUrl = (activeProj?.baseUrl || state.settings.baseUrl || '').replace(/^https?:\/\//, '');
+      const user = activeProj?.testUser || state.settings.testUser || '';
+      const projPrefix = state.activeProject && state.activeProject !== 'ALL' ? `[${state.activeProject}] ` : '';
+      $('envBadge').textContent = rawUrl ? `${projPrefix}${rawUrl}${user ? ` (${user})` : ''}` : `${projPrefix}Playwright`;
+    }
+
+    function renderStatusControls() {
+      const running = state.status.running;
+      $('btnStop').style.display = running ? 'inline-flex' : 'none';
+      $('consoleTitle').textContent = running
+        ? `Live Test Log — กำลังรัน ${state.status.currentLabel || ''}`
+        : 'Live Test Log';
+      const fab = $('logFab');
+      fab.classList.toggle('is-running', running);
+      $('logFabLabel').textContent = running
+        ? `กำลังรัน ${state.status.currentLabel || ''} • ดู Log`
+        : 'ดู Log';
+    }
+
+    function renderRunCard(s) {
+      const isRunning = state.status.running && state.status.currentUid === s.uid;
+      const isQueued = state.status.running && (state.status.queue || []).includes(s.uid);
+
+      let badgeHtml = `<span class="status-badge status-idle">⚪ ยังไม่เคยรัน</span>`;
+      if (isRunning) {
+        badgeHtml = `<span class="status-badge status-running">⏳ กำลังทดสอบ...</span>`;
+      } else if (isQueued) {
+        badgeHtml = `<span class="status-badge status-idle">🕒 รอคิวรัน</span>`;
+      } else if (s.summary) {
+        if (s.summary.failed > 0) {
+          badgeHtml = `<span class="status-badge status-fail">❌ ไม่ผ่าน ${s.summary.failed}/${s.summary.total}</span>`;
+        } else {
+          badgeHtml = `<span class="status-badge status-pass">✅ ผ่าน ${s.summary.passed}/${s.summary.total}</span>`;
+        }
+      }
+
+      const roundClass = s.round > 1 ? 'tag-round-multi' : 'tag-round-1';
+      const roundTag = `<span class="tag ${roundClass}">รอบที่ ${s.round}</span>`;
+      const runCount = Number(s.runCount || 0);
+      const runCountTag =
+        runCount > 0
+          ? `<span class="tag tag-run-count">เทสแล้ว ${runCount} ครั้ง</span>`
+          : '';
+      const modeSubTag =
+        s.mode && s.mode !== 'keep' && s.mode !== 'delete'
+          ? `<span class="tag tag-mode-sub">${escapeHtml(getModeLabel(s.mode).short)}</span>`
+          : '';
+      const specTag = `<span class="tag tag-spec">${escapeHtml((s.specFiles || []).join(', '))}</span>`;
+
+      const lastRunText = s.summary
+        ? `ล่าสุด: <strong>${escapeHtml(s.summary.generatedAtThai || '-')}</strong>`
+        : `ยังไม่มีประวัติการรัน`;
+
+      const historyRuns = Array.isArray(s.runHistory) ? s.runHistory.slice(0, 6) : [];
+      const historyDotsHtml =
+        historyRuns.length > 1
+          ? `<span class="history-strip" title="ประวัติผลรันล่าสุด (ซ้าย = ล่าสุด)">ประวัติ: ${historyRuns
+              .map(
+                (r) =>
+                  `<span class="hist-dot ${escapeHtml(r.status || 'stopped')}" title="${escapeHtml(r.atThai || '')} (${escapeHtml(r.status || '')})"></span>`
+              )
+              .join('')}</span>`
+          : '';
+
+      return `
+        <article class="run-card ${isRunning ? 'is-running' : ''}">
+          <div class="card-top">
+            <div style="min-width:0;">
+              <div class="card-title-row">
+                ${roundTag}
+                ${runCountTag}
+                ${modeSubTag}
+              </div>
+              <div style="margin-top:6px;">${specTag}</div>
+            </div>
+            ${badgeHtml}
+          </div>
+
+          <div class="card-meta">
+            <span>🕒 ${lastRunText}</span>
+            ${historyDotsHtml}
+          </div>
+
+          <div class="card-actions">
+            <div class="action-group">
+              <button
+                class="btn btn-sm btn-primary"
+                onclick="runOne('${escapeHtml(s.uid)}')"
+                ${state.status.running ? 'disabled' : ''}
+              >
+                ${isRunning ? '⏳ กำลังรัน...' : '▶ รันทดสอบ'}
+              </button>
+              <button
+                class="btn btn-sm"
+                onclick="openReport('${escapeHtml(s.uid)}')"
+                ${!s.hasReport ? 'disabled' : ''}
+              >
+                📊 Report
+              </button>
+              <button
+                class="btn btn-sm"
+                onclick="openVideos('${escapeHtml(s.uid)}')"
+                ${!s.mergedVideo && s.videos.length === 0 ? 'disabled' : ''}
+              >
+                🎬 วิดีโอ
+              </button>
+              <button
+                class="btn btn-sm"
+                onclick="openInFinder('${escapeHtml(s.uid)}', 'folder')"
+                title="เปิดโฟลเดอร์ไฟล์ทดสอบ"
+              >
+                📂
+              </button>
+            </div>
+
+            <button
+              class="btn btn-sm btn-danger-soft"
+              onclick="deleteItem('${escapeHtml(s.uid)}')"
+              ${isRunning ? 'disabled' : ''}
+              title="ลบรายการนี้ (รวมไฟล์ .spec.ts, Report และวิดีโอ)"
+            >
+              🗑 ลบ
+            </button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderGroupDetail(group) {
+      const hasLeft = group.leftItems.length > 0;
+      const hasDelete = group.deleteItems.length > 0;
+      const isSplit = hasLeft && hasDelete;
+
+      const leftUids = group.leftItems.map((s) => s.uid);
+      const deleteUids = group.deleteItems.map((s) => s.uid);
+      const allUids = group.items.map((s) => s.uid);
+
+      // Determine left pane header label dynamically
+      const leftModes = new Set(group.leftItems.map((s) => s.mode));
+      let leftMeta = { icon: '💾', title: 'ทดสอบแบบไม่ลบข้อมูล', paneClass: 'pane-keep' };
+      if (!leftModes.has('keep')) {
+        const primaryMode = group.leftItems[0]?.mode || 'general';
+        const info = getModeLabel(primaryMode);
+        leftMeta = { icon: info.icon, title: info.title, paneClass: 'pane-other' };
+      }
+
+      const leftRuns = group.leftItems.reduce((acc, s) => acc + Number(s.runCount || 0), 0);
+      const deleteRuns = group.deleteItems.reduce((acc, s) => acc + Number(s.runCount || 0), 0);
+
+      const leftPaneHtml = hasLeft
+        ? `
+          <section class="mode-pane ${leftMeta.paneClass}">
+            <div class="pane-head">
+              <div>
+                <div class="pane-head-title">${leftMeta.icon} ${escapeHtml(leftMeta.title)}</div>
+                <div class="pane-head-sub">${group.leftItems.length} รอบ/ชุดทดสอบ • รันมาแล้ว ${leftRuns} ครั้ง</div>
+              </div>
+            </div>
+            <div class="pane-list">
+              ${group.leftItems.map(renderRunCard).join('')}
+            </div>
+          </section>
+        `
+        : '';
+
+      const deletePaneHtml = hasDelete
+        ? `
+          <section class="mode-pane pane-delete">
+            <div class="pane-head">
+              <div>
+                <div class="pane-head-title">🧹 ทดสอบแบบลบข้อมูล</div>
+                <div class="pane-head-sub">${group.deleteItems.length} รอบ/ชุดทดสอบ • รันมาแล้ว ${deleteRuns} ครั้ง</div>
+              </div>
+            </div>
+            <div class="pane-list">
+              ${group.deleteItems.map(renderRunCard).join('')}
+            </div>
+          </section>
+        `
+        : '';
+
+      const detailEl = $('detailSection');
+      detailEl.innerHTML = `
+        <div class="detail-header">
+          <div class="detail-header-left">
+            <button class="btn btn-sm" onclick="backToOverview()">← กลับหน้ารวม</button>
+            <div class="detail-title-wrap">
+              <div class="detail-title-line">
+                <span class="group-code-badge">${escapeHtml(group.groupCode)}</span>
+                <strong style="font-size:15.5px;">${escapeHtml(group.title)}</strong>
+                <span class="tag tag-project">📁 ${escapeHtml(group.project)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-columns ${isSplit ? '' : 'single-col'}">
+          ${leftPaneHtml}
+          ${deletePaneHtml}
+        </div>
+      `;
+    }
+
+    function renderScreens() {
+      const visibleByProject =
+        state.activeProject && state.activeProject !== 'ALL'
+          ? state.screens.filter((s) => s.project === state.activeProject)
+          : state.screens;
+
+      const activeGroup = getActiveGroup();
+      if (state.activeGroupKey && !activeGroup) {
+        state.activeGroupKey = null;
+      }
+
+      if (activeGroup) {
+        $('overviewSection').style.display = 'none';
+        $('detailSection').style.display = 'flex';
+        renderGroupDetail(activeGroup);
+        return;
+      }
+
+      $('overviewSection').style.display = 'flex';
+      $('detailSection').style.display = 'none';
+
+      const allGroups = buildScreenGroups(visibleByProject);
+      let passedCount = 0;
+      let failedCount = 0;
+      let idleCount = 0;
+      for (const g of allGroups) {
+        if (g.overallStatus === 'fail') failedCount++;
+        else if (g.overallStatus === 'pass') passedCount++;
+        else if (g.overallStatus === 'idle') idleCount++;
+      }
+
+      $('kpiTotal').textContent = allGroups.length;
+      $('kpiPassed').textContent = passedCount;
+      $('kpiFailed').textContent = failedCount;
+      $('kpiIdle').textContent = idleCount;
+
+      const query = $('searchInput').value.trim().toLowerCase();
+      const filtered = allGroups.filter((g) => {
+        if (!query) return true;
+        return (
+          g.groupCode.toLowerCase().includes(query) ||
+          g.project.toLowerCase().includes(query) ||
+          (g.title || '').toLowerCase().includes(query) ||
+          g.items.some((s) => (s.specFiles || []).some((f) => f.toLowerCase().includes(query)))
+        );
+      });
+
+      const listEl = $('screenList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state" style="grid-column: 1 / -1;">
+            <div style="font-size:28px;margin-bottom:8px;">📂</div>
+            <strong>ยังไม่มีไฟล์ทดสอบในโปรเจกต์นี้</strong>
+            <div style="margin-top:6px;font-size:12.5px;">ลากไฟล์ <code>.spec.ts</code> มาวางในหน้าต่างนี้ หรือกดปุ่ม "นำเข้าไฟล์" ด้านบนได้เลย</div>
+          </div>
+        `;
+        return;
+      }
+
+      listEl.innerHTML = filtered
+        .map((g) => {
+          let badgeHtml = `<span class="status-badge status-idle">⚪ ยังไม่เคยรัน</span>`;
+          if (g.overallStatus === 'running') {
+            badgeHtml = `<span class="status-badge status-running">⏳ กำลังทดสอบ...</span>`;
+          } else if (g.overallStatus === 'queued') {
+            badgeHtml = `<span class="status-badge status-idle">🕒 รอคิวรัน</span>`;
+          } else if (g.overallStatus === 'fail') {
+            badgeHtml = `<span class="status-badge status-fail">❌ ไม่ผ่าน (${g.failedItems} ชุด)</span>`;
+          } else if (g.overallStatus === 'pass') {
+            badgeHtml = `<span class="status-badge status-pass">✅ ผ่าน (${g.passedItems}/${g.items.length} ชุด)</span>`;
+          }
+
+          const projTag =
+            state.activeProject === 'ALL'
+              ? `<span class="tag tag-project">📁 ${escapeHtml(g.project)}</span>`
+              : '';
+
+          const footerMeta = g.latestRunText
+            ? `ล่าสุด ${escapeHtml(g.latestRunText)}`
+            : `ยังไม่เคยรัน`;
+
+          return `
+            <article
+              class="group-card ${g.overallStatus === 'running' ? 'is-running' : ''}"
+              onclick="openGroup('${escapeHtml(g.key)}')"
+              role="button"
+              tabindex="0"
+            >
+              <div class="card-top">
+                <div class="card-title-row">
+                  <span class="group-code-badge">${escapeHtml(g.groupCode)}</span>
+                  ${projTag}
+                </div>
+                ${badgeHtml}
+              </div>
+
+              <div class="group-title">${escapeHtml(g.title)}</div>
+
+              <div class="group-footer">
+                <span>🕒 ${footerMeta}</span>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-primary"
+                  onclick="event.stopPropagation(); openGroup('${escapeHtml(g.key)}')"
+                >
+                  เปิดดู
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function applySnapshot(data) {
+      if (data.version) {
+        state.version = data.version;
+        $('btnVersionUpdate').textContent = `v${state.version} • อัปเดต`;
+        $('updateCurrentVer').textContent = `v${state.version}`;
+      }
+      if (Array.isArray(data.projects)) state.projects = data.projects;
+      if (Array.isArray(data.screens)) state.screens = data.screens;
+      if (data.status) state.status = data.status;
+      if (data.settings) state.settings = data.settings;
+      renderProjectBar();
+      renderStatusControls();
+      renderScreens();
+    }
+
+    function appendLogEntry(entry) {
+      const body = $('consoleBody');
+      const empty = body.querySelector('.log-empty');
+      if (empty) empty.remove();
+
+      const div = document.createElement('div');
+      div.className = `log-line ${entry.stream === 'stderr' ? 'log-stderr' : entry.stream === 'system' ? 'log-system' : ''}`;
+      div.textContent = entry.line;
+      body.appendChild(div);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    function clearConsole() {
+      $('consoleBody').innerHTML =
+        '<div class="log-empty">กดปุ่ม "▶ รันทดสอบ" ที่รายการใดก็ได้ เพื่อดูผลการทำงานแบบสดๆ ที่นี่</div>';
+    }
+
+    async function loadInitial() {
+      try {
+        const data = await api('/api/state');
+        applySnapshot(data);
+      } catch (err) {
+        showToast(`โหลดข้อมูลไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
+    async function runOne(uid) {
+      try {
+        await api('/api/run', { method: 'POST', body: JSON.stringify({ uid }) });
+        showToast('เริ่มรันทดสอบแล้ว');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function runMany(uids) {
+      if (!Array.isArray(uids) || uids.length === 0) return;
+      try {
+        await api('/api/run', { method: 'POST', body: JSON.stringify({ uids }) });
+        showToast(`เริ่มรันทดสอบ ${uids.length} ชุดแล้ว`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function runAll() {
+      const activeGroup = getActiveGroup();
+      if (activeGroup) {
+        return runMany(activeGroup.items.map((s) => s.uid));
+      }
+      try {
+        await api('/api/run', {
+          method: 'POST',
+          body: JSON.stringify({ all: true, project: state.activeProject || 'ALL' }),
+        });
+        showToast('เริ่มรันทดสอบทั้งหมดแล้ว');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function openImportForCurrentProject() {
+      const activeGroup = getActiveGroup();
+      const target = activeGroup?.project || getTargetProjectForImport();
+      if (target) $('importProjectSelect').value = target;
+      openModal('importModal');
+    }
+
+    async function stopTests() {
+      try {
+        await api('/api/stop', { method: 'POST' });
+        showToast('ส่งคำสั่งหยุดทดสอบแล้ว');
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function deleteItem(uid) {
+      const screen = state.screens.find((s) => s.uid === uid);
+      if (!screen) return;
+      const ok = confirm(
+        `ต้องการลบรายการ ${screen.code} (รอบที่ ${screen.round}) ออกจากโปรเจกต์ ${screen.project}\n(รวมไฟล์ .spec.ts, Report และวิดีโอของรายการนี้) ใช่หรือไม่?`
+      );
+      if (!ok) return;
+      try {
+        await api('/api/screens/delete', { method: 'POST', body: JSON.stringify({ uid }) });
+        showToast(`ลบ ${screen.code} (รอบที่ ${screen.round}) เรียบร้อยแล้ว`);
+      } catch (err) {
+        showToast(`ลบไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
+    async function openInFinder(uid, target = 'folder') {
+      try {
+        await api('/api/open', { method: 'POST', body: JSON.stringify({ uid, target }) });
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function openModal(id) { $(id).classList.add('open'); }
+
+    function closeModal(id) {
+      $(id).classList.remove('open');
+      if (id === 'videoModal') {
+        const player = $('videoPlayer');
+        player.pause();
+        player.removeAttribute('src');
+        player.load();
+      }
+      if (id === 'reportModal') {
+        $('reportFrame').src = 'about:blank';
+      }
+    }
+
+    function openReport(uid) {
+      const screen = state.screens.find((s) => s.uid === uid);
+      if (!screen || !screen.reportUrl) return;
+      state.activeReportUrl = `${screen.reportUrl}?t=${Date.now()}`;
+      $('reportModalTitle').textContent = `📊 รายงานผลการทดสอบ — ${screen.project} / ${screen.code} (รอบที่ ${screen.round})`;
+      $('reportFrame').src = state.activeReportUrl;
+      openModal('reportModal');
+    }
+
+    function openVideos(uid) {
+      const screen = state.screens.find((s) => s.uid === uid);
+      if (!screen || (!screen.mergedVideo && screen.videos.length === 0)) return;
+      state.activeVideoUid = uid;
+
+      const sources = [];
+      if (screen.mergedVideo) {
+        sources.push({
+          label: `🎬 คลิปรวมทั้งหมด (${screen.code} รอบที่ ${screen.round})`,
+          ...screen.mergedVideo,
+        });
+      }
+      for (const v of screen.videos || []) {
+        sources.push({ label: `แยกคลิป: ${v.name}`, ...v });
+      }
+
+      $('videoModalTitle').textContent = `🎬 วิดีโอย้อนหลัง — ${screen.project} / ${screen.code} (รอบที่ ${screen.round})`;
+      const sel = $('videoSourceSelect');
+      sel.innerHTML = sources
+        .map((src, idx) => `<option value="${idx}">${escapeHtml(src.label)}</option>`)
+        .join('');
+
+      const playSource = (idx) => {
+        const src = sources[idx];
+        if (!src) return;
+        const player = $('videoPlayer');
+        player.src = `${src.url}?t=${src.mtimeMs}`;
+        player.playbackRate = Number(document.querySelector('.speed-btn.active')?.dataset.rate || 1);
+        player.play().catch(() => {});
+        $('videoCurrentLabel').textContent = `${src.name} (${formatBytes(src.sizeBytes)})`;
+      };
+
+      sel.onchange = () => playSource(Number(sel.value));
+      openModal('videoModal');
+      playSource(0);
+    }
+
+    function formatImportSummary(imported) {
+      const list = (imported || []).map((x) => `${x.code} (รอบที่ ${x.round})`);
+      return `Import สำเร็จ ${list.length} รายการ: ${list.join(', ')}`;
+    }
+
+    async function pickImport(mode) {
+      const project = $('importProjectSelect').value || getTargetProjectForImport();
+      if (!project) {
+        showToast('กรุณาสร้างโปรเจกต์ก่อน Import');
+        return;
+      }
+      try {
+        const res = await api('/api/import/pick', {
+          method: 'POST',
+          body: JSON.stringify({ mode, project }),
+        });
+        if (res.canceled) return;
+        closeModal('importModal');
+        showToast(formatImportSummary(res.imported));
+      } catch (err) {
+        showToast(`Import ไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
+    async function uploadSpecFiles(fileList, explicitProject) {
+      const project = explicitProject || $('importProjectSelect').value || getTargetProjectForImport();
+      if (!project) {
+        showToast('กรุณาสร้างโปรเจกต์ก่อน Import');
+        return;
+      }
+      const files = [];
+      for (const file of Array.from(fileList || [])) {
+        if (!/\.spec\.(ts|js|mjs)$/i.test(file.name)) continue;
+        const content = await file.text();
+        files.push({ name: file.name, content });
+      }
+      if (files.length === 0) {
+        showToast('กรุณาเลือกหรือวางไฟล์ .spec.ts เท่านั้น');
+        return;
+      }
+      try {
+        const res = await api('/api/import/upload', {
+          method: 'POST',
+          body: JSON.stringify({ project, files }),
+        });
+        closeModal('importModal');
+        showToast(formatImportSummary(res.imported));
+      } catch (err) {
+        showToast(`Import ไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
+    async function importByPath() {
+      const project = $('importProjectSelect').value || getTargetProjectForImport();
+      const val = $('importPathInput').value.trim();
+      if (!project) {
+        showToast('กรุณาสร้างโปรเจกต์ก่อน Import');
+        return;
+      }
+      if (!val) {
+        showToast('กรุณากรอก path ก่อน');
+        return;
+      }
+      try {
+        const res = await api('/api/import/path', {
+          method: 'POST',
+          body: JSON.stringify({ project, path: val }),
+        });
+        $('importPathInput').value = '';
+        closeModal('importModal');
+        showToast(formatImportSummary(res.imported));
+      } catch (err) {
+        showToast(`Import ไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
+    async function createNewProject() {
+      const name = $('newProjName').value.trim();
+      const baseUrl = $('newProjUrl').value.trim();
+      const testUser = $('newProjUser').value.trim();
+      const testPass = $('newProjPass').value.trim();
+      if (!name) {
+        showToast('กรุณากรอกชื่อโปรเจกต์');
+        return;
+      }
+      try {
+        const res = await api('/api/projects', {
+          method: 'POST',
+          body: JSON.stringify({ name, baseUrl, testUser, testPass }),
+        });
+        $('newProjName').value = '';
+        $('newProjUrl').value = '';
+        $('newProjUser').value = '';
+        $('newProjPass').value = '';
+        closeModal('projectModal');
+        selectProject(res.project.name);
+        showToast(`สร้างโปรเจกต์ "${res.project.name}" เรียบร้อยแล้ว`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    function openEditProjectModal(projectName) {
+      const targetName = projectName || state.activeProject;
+      const proj = state.projects.find((p) => p.name === targetName);
+      if (!proj) return;
+      $('editProjTitle').textContent = `⚙ แก้ไขค่าโปรเจกต์ — ${proj.name}`;
+      $('editProjCurrentName').value = proj.name;
+      $('editProjName').value = proj.name;
+      $('editProjUrl').value = proj.baseUrl || '';
+      $('editProjUser').value = proj.testUser || '';
+      $('editProjPass').value = '';
+      openModal('editProjectModal');
+      setTimeout(() => $('editProjName').focus(), 50);
+    }
+
+    async function saveEditProject() {
+      const currentName = $('editProjCurrentName').value.trim();
+      const newName = $('editProjName').value.trim();
+      const baseUrl = $('editProjUrl').value.trim();
+      const testUser = $('editProjUser').value.trim();
+      const testPass = $('editProjPass').value.trim();
+      if (!newName) {
+        showToast('กรุณากรอกชื่อโปรเจกต์');
+        return;
+      }
+      try {
+        const res = await api('/api/projects/update', {
+          method: 'POST',
+          body: JSON.stringify({ currentName, newName, baseUrl, testUser, testPass }),
+        });
+        closeModal('editProjectModal');
+        selectProject(res.project.name);
+        showToast(`บันทึกการแก้ไขโปรเจกต์ "${res.project.name}" เรียบร้อยแล้ว`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    async function deleteCurrentProject() {
+      const name = $('editProjCurrentName').value.trim();
+      const proj = state.projects.find((p) => p.name === name);
+      if (!name) return;
+      const count = proj ? proj.screenCount : 0;
+      const ok = confirm(
+        `ต้องการลบโปรเจกต์ "${name}" ทั้งหมด (รวมรายการทดสอบ ${count} รายการ, Report และวิดีโอทั้งหมดในโปรเจกต์นี้) ใช่หรือไม่?\nการลบนี้ไม่สามารถกู้คืนได้`
+      );
+      if (!ok) return;
+      try {
+        await api('/api/projects/delete', {
+          method: 'POST',
+          body: JSON.stringify({ name }),
+        });
+        closeModal('editProjectModal');
+        state.activeProject = '';
+        localStorage.removeItem('e2e_active_project');
+        showToast(`ลบโปรเจกต์ "${name}" เรียบร้อยแล้ว`);
+      } catch (err) {
+        showToast(err.message);
+      }
+    }
+
+    // Drag & Drop inside modal & global window
+    const dropZone = $('dropZone');
+    const fileUploadInput = $('fileUploadInput');
+    dropZone.addEventListener('click', () => fileUploadInput.click());
+    fileUploadInput.addEventListener('change', (e) => {
+      if (e.target.files?.length) uploadSpecFiles(e.target.files);
+      e.target.value = '';
+    });
+
+    let dragCounter = 0;
+    const globalOverlay = $('globalDropOverlay');
+    window.addEventListener('dragenter', (e) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      e.preventDefault();
+      dragCounter++;
+      const proj = getTargetProjectForImport();
+      $('globalDropText').textContent = proj
+        ? `วางไฟล์ .spec.ts เพื่อ Import ลงโปรเจกต์ "${proj}"`
+        : 'วางไฟล์ .spec.ts เพื่อ Import เข้าระบบ';
+      globalOverlay.classList.add('active');
+    });
+    window.addEventListener('dragover', (e) => {
+      if (!e.dataTransfer?.types?.includes('Files')) return;
+      e.preventDefault();
+    });
+    window.addEventListener('dragleave', () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) globalOverlay.classList.remove('active');
+    });
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      globalOverlay.classList.remove('active');
+      if (e.dataTransfer?.files?.length) {
+        const droppedFiles = Array.from(e.dataTransfer.files);
+        const zipFile = droppedFiles.find((f) => /\.zip$/i.test(f.name));
+        if (zipFile) {
+          if (confirm(`ต้องการอัปเดตโปรแกรมจากไฟล์ "${zipFile.name}" ใช่หรือไม่?\n(ข้อมูลโปรเจกต์, Report, วิดีโอ และการตั้งค่าเดิมจะอยู่ครบทั้งหมด)`)) {
+            openModal('updateModal');
+            uploadUpdateZip(zipFile);
+          }
+          return;
+        }
+        const proj = $('importModal').classList.contains('open')
+          ? $('importProjectSelect').value
+          : getTargetProjectForImport();
+        uploadSpecFiles(e.dataTransfer.files, proj);
+      }
+    });
+
+    async function waitRestartAndReload() {
+      for (let i = 0; i < 25; i++) {
+        await new Promise((r) => setTimeout(r, 400));
+        try {
+          const h = await fetch('/api/health', { cache: 'no-store' });
+          if (h.ok) {
+            location.reload();
+            return;
+          }
+        } catch {
+          // waiting for restart
+        }
+      }
+      location.reload();
+    }
+
+    async function checkGitHubVersion(silent = false) {
+      const latestEl = $('updateLatestVer');
+      if (!silent && latestEl) {
+        latestEl.style.color = '#93c5fd';
+        latestEl.textContent = 'กำลังตรวจสอบ...';
+      }
+      try {
+        const info = await api('/api/update/check');
+        const btn = $('btnVersionUpdate');
+        if (latestEl) {
+          latestEl.textContent = info.hasUpdate
+            ? `v${info.latestVersion} (มีเวอร์ชันใหม่!)`
+            : `v${info.latestVersion} (ล่าสุดแล้ว)`;
+          latestEl.style.color = info.hasUpdate ? '#4ade80' : '#94a3b8';
+        }
+        if (info.hasUpdate) {
+          btn.classList.add('has-update');
+          btn.textContent = `v${info.currentVersion} ➔ v${info.latestVersion} อัปเดต!`;
+        } else {
+          btn.classList.remove('has-update');
+          btn.textContent = `v${info.currentVersion} • อัปเดต`;
+        }
+        return info;
+      } catch (err) {
+        if (!silent && latestEl) {
+          latestEl.style.color = '#f87171';
+          latestEl.textContent = 'ตรวจสอบไม่สำเร็จ';
+          showToast(err.message);
+        }
+        return null;
+      }
+    }
+
+    async function updateFromGitHub() {
+      const statusEl = $('updateStatusBox');
+      const btn = $('btnUpdateGitHub');
+      btn.disabled = true;
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#93c5fd';
+      statusEl.textContent = '⏳ กำลังดาวน์โหลดและอัปเดตจาก GitHub...';
+
+      try {
+        const data = await api('/api/update/github', { method: 'POST' });
+        statusEl.style.color = '#4ade80';
+        statusEl.textContent = `✅ อัปเดตเป็น v${data.toVersion} สำเร็จ! กำลังรีสตาร์ทแอพ...`;
+        showToast(`อัปเดตเป็น v${data.toVersion} สำเร็จ!`);
+        await waitRestartAndReload();
+      } catch (err) {
+        btn.disabled = false;
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = `❌ อัปเดตไม่สำเร็จ: ${err.message}`;
+        showToast(`อัปเดตไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
+    async function uploadUpdateZip(file) {
+      if (!file || !/\.zip$/i.test(file.name)) {
+        showToast('กรุณาเลือกไฟล์ .zip เท่านั้น');
+        return;
+      }
+      const statusEl = $('updateStatusBox');
+      statusEl.style.display = 'block';
+      statusEl.style.color = '#93c5fd';
+      statusEl.textContent = `⏳ กำลังอัปเดตจาก ${file.name}...`;
+
+      try {
+        const buf = await file.arrayBuffer();
+        const res = await fetch('/api/update', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/zip' },
+          body: buf,
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        statusEl.style.color = '#4ade80';
+        statusEl.textContent = `✅ อัปเดตเป็น v${data.toVersion} สำเร็จ! กำลังรีสตาร์ทแอพ...`;
+        showToast(`อัปเดตเป็น v${data.toVersion} สำเร็จ!`);
+        await waitRestartAndReload();
+      } catch (err) {
+        statusEl.style.color = '#f87171';
+        statusEl.textContent = `❌ อัปเดตไม่สำเร็จ: ${err.message}`;
+        showToast(`อัปเดตไม่สำเร็จ: ${err.message}`);
+      }
+    }
+
+    $('btnVersionUpdate').addEventListener('click', () => {
+      $('updateStatusBox').style.display = 'none';
+      $('updateCurrentVer').textContent = `v${state.version}`;
+      openModal('updateModal');
+      checkGitHubVersion(false);
+    });
+    $('btnCheckGitHub').addEventListener('click', () => checkGitHubVersion(false));
+    $('btnUpdateGitHub').addEventListener('click', updateFromGitHub);
+    $('updateDropZone').addEventListener('click', () => $('updateZipInput').click());
+    $('updateZipInput').addEventListener('change', (e) => {
+      const f = e.target.files?.[0];
+      if (f) uploadUpdateZip(f);
+      e.target.value = '';
+    });
+
+    // Events binding
+    $('btnStop').addEventListener('click', stopTests);
+    $('btnClearLog').addEventListener('click', clearConsole);
+    $('logFab').addEventListener('click', () => {
+      const drawer = $('consoleDrawer');
+      drawer.classList.toggle('open');
+      if (drawer.classList.contains('open')) {
+        const body = $('consoleBody');
+        body.scrollTop = body.scrollHeight;
+      }
+    });
+    $('btnCloseLog').addEventListener('click', () => $('consoleDrawer').classList.remove('open'));
+    $('searchInput').addEventListener('input', renderScreens);
+    $('btnImport').addEventListener('click', () => {
+      const target = getTargetProjectForImport();
+      if (target) $('importProjectSelect').value = target;
+      openModal('importModal');
+    });
+    $('btnNewProject').addEventListener('click', () => {
+      openModal('projectModal');
+      setTimeout(() => $('newProjName').focus(), 50);
+    });
+    $('btnCreateProject').addEventListener('click', createNewProject);
+    $('btnSaveProject').addEventListener('click', saveEditProject);
+    $('btnDeleteProject').addEventListener('click', deleteCurrentProject);
+    $('btnPickFile').addEventListener('click', () => pickImport('file'));
+    $('btnPickFolder').addEventListener('click', () => pickImport('folder'));
+    $('btnImportPath').addEventListener('click', importByPath);
+    $('btnOpenReportExternal').addEventListener('click', () => {
+      if (state.activeReportUrl) window.open(state.activeReportUrl, '_blank');
+    });
+    $('btnOpenVideoFolder').addEventListener('click', () => {
+      if (state.activeVideoUid) openInFinder(state.activeVideoUid, 'videoDir');
+    });
+
+    $('presentationToggle').addEventListener('change', async (e) => {
+      try {
+        state.settings = await api('/api/settings', {
+          method: 'POST',
+          body: JSON.stringify({ presentationMode: e.target.checked }),
+        });
+        showToast(
+          state.settings.presentationMode
+            ? 'เปิดโหมดนำเสนอ (Presentation Mode)'
+            : 'ปิดโหมดนำเสนอ (โหมดรันเร็ว)'
+        );
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+
+    $('btnShutdown').addEventListener('click', async () => {
+      if (!confirm('ต้องการปิดเซิร์ฟเวอร์ E2E Test Runner ใช่หรือไม่?')) return;
+      try {
+        await api('/api/shutdown', { method: 'POST' });
+      } catch {
+        // ignore
+      }
+      window.close();
+      document.body.innerHTML =
+        '<div style="display:grid;place-items:center;height:100vh;font-family:-apple-system,sans-serif;color:#475569;"><h2>ปิดเซิร์ฟเวอร์เรียบร้อยแล้ว สามารถปิดหน้าต่างนี้ได้เลย</h2></div>';
+    });
+
+    document.querySelectorAll('.speed-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.speed-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        $('videoPlayer').playbackRate = Number(btn.dataset.rate);
+      });
+    });
+
+    document.querySelectorAll('.modal-backdrop').forEach((bg) => {
+      bg.addEventListener('click', (e) => {
+        if (e.target === bg) closeModal(bg.id);
+      });
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        ['reportModal', 'videoModal', 'importModal', 'projectModal', 'editProjectModal', 'updateModal'].forEach((id) => {
+          if ($(id).classList.contains('open')) closeModal(id);
+        });
+        $('consoleDrawer').classList.remove('open');
+      }
+    });
+
+    // Connect SSE
+    function connectSSE() {
+      const es = new EventSource('/api/events');
+      es.addEventListener('init', (e) => {
+        const data = JSON.parse(e.data);
+        state.status = data.status || state.status;
+        renderStatusControls();
+        renderScreens();
+        if (Array.isArray(data.logs) && data.logs.length > 0) {
+          clearConsole();
+          data.logs.forEach(appendLogEntry);
+        }
+      });
+      es.addEventListener('status', (e) => {
+        state.status = JSON.parse(e.data);
+        renderStatusControls();
+        renderScreens();
+      });
+      es.addEventListener('snapshot', (e) => {
+        applySnapshot(JSON.parse(e.data));
+      });
+      es.addEventListener('settings', (e) => {
+        state.settings = JSON.parse(e.data);
+        renderSettings();
+      });
+      es.addEventListener('log', (e) => {
+        appendLogEntry(JSON.parse(e.data));
+      });
+      es.addEventListener('clear-logs', () => {
+        clearConsole();
+      });
+    }
+
+    loadInitial();
+    connectSSE();
+    setTimeout(() => checkGitHubVersion(true), 1200);
+  </script>
+</body>
+</html>

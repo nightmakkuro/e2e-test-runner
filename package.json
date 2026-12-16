@@ -1,0 +1,38 @@
+{
+  "name": "e2e-test-runner",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Portable Playwright E2E Test Runner GUI (macOS & Windows)",
+  "updateRepo": "nightmakkuro/e2e-test-runner",
+  "updateBranch": "main",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "test:ui": "playwright test --ui",
+    "test:rvp01001": "playwright test Cashier/rvp01001/ --headed",
+    "test:rvp01002": "playwright test Cashier/rvp01002/ --headed",
+    "test:rvp01003": "playwright test Cashier/rvp01003/ --headed",
+    "test:rvp01004": "playwright test Cashier/rvp01004/ --headed",
+    "test:rvp01005": "playwright test Cashier/rvp01005/ --headed",
+    "test:rvp01006": "playwright test Cashier/rvp01006/ --headed",
+    "test:rvr01001": "playwright test Cashier/rvr01001/ --headed",
+    "test:rvr01002": "playwright test Cashier/rvr01002/ --headed",
+    "test:rvp:domestic": "playwright test Cashier/rvp-flow/rvp-domestic-flow.spec.ts --headed",
+    "test:rvp:oversea": "playwright test Cashier/rvp-flow/rvp-oversea-flow.spec.ts --headed",
+    "test:rvp:flow": "playwright test Cashier/rvp-flow/ --headed",
+    "test:bgp01001": "playwright test Cashier/bgp01001/ --headed",
+    "test:bgp01002": "playwright test Cashier/bgp01002/ --headed",
+    "test:bgp01003": "playwright test Cashier/bgp01003/ --headed",
+    "test:bgp01004": "playwright test Cashier/bgp01004/ --headed",
+    "test:bgp01006": "playwright test Cashier/bgp01006/ --headed",
+    "test:bgp01005": "playwright test Cashier/bgp01005/ --headed",
+    "test:bgp:flow": "playwright test Cashier/bgp-flow/ --headed",
+    "gui": "node gui/server.mjs",
+    "report": "open Cashier/report-dashboard.html"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0",
+    "dotenv": "^16.4.7",
+    "ffmpeg-static": "^5.3.0"
+  }
+}
