@@ -1122,6 +1122,20 @@ function findExtractedAppRoot(extractDir) {
   return null;
 }
 
+function copyRecursiveSafe(src, dst) {
+  const stat = fs.statSync(src);
+  if (stat.isDirectory()) {
+    fs.mkdirSync(dst, { recursive: true });
+    for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+      if (entry.name === '.DS_Store') continue;
+      copyRecursiveSafe(path.join(src, entry.name), path.join(dst, entry.name));
+    }
+  } else if (stat.isFile()) {
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.writeFileSync(dst, fs.readFileSync(src));
+  }
+}
+
 function applyUpdateFromZipBuffer(zipBuffer) {
   if (runnerState.running) {
     throw new Error('ไม่สามารถอัปเดตระหว่างที่กำลังรันทดสอบได้ กรุณากดหยุดก่อน');
@@ -1131,7 +1145,9 @@ function applyUpdateFromZipBuffer(zipBuffer) {
   }
 
   const fromVersion = getAppVersion();
-  const tmpBase = fs.mkdtempSync(path.join(os.tmpdir(), 'e2e-runner-upd-'));
+  const runtimeDir = path.join(ROOT_DIR, 'runtime');
+  fs.mkdirSync(runtimeDir, { recursive: true });
+  const tmpBase = fs.mkdtempSync(path.join(runtimeDir, '_tmp_upd_'));
   const tmpZip = path.join(tmpBase, 'update.zip');
   const tmpExtract = path.join(tmpBase, 'extracted');
 
@@ -1152,6 +1168,7 @@ function applyUpdateFromZipBuffer(zipBuffer) {
         {
           env: { ...process.env, UPD_ZIP: tmpZip, UPD_OUT: tmpExtract },
           stdio: 'pipe',
+          windowsHide: true,
         }
       );
     } else {
@@ -1176,7 +1193,7 @@ function applyUpdateFromZipBuffer(zipBuffer) {
       const src = path.join(srcRoot, item);
       if (!fs.existsSync(src)) continue;
       const dst = path.join(ROOT_DIR, item);
-      fs.cpSync(src, dst, { recursive: true, force: true });
+      copyRecursiveSafe(src, dst);
       updatedItems.push(item);
     }
 
@@ -1225,6 +1242,7 @@ function scheduleSelfRestart() {
         cwd: ROOT_DIR,
         detached: true,
         stdio: 'ignore',
+        windowsHide: true,
         env: process.env,
       });
       child.unref();
