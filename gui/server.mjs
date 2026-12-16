@@ -1623,6 +1623,89 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+function ensureDesktopLauncher() {
+  try {
+    if (process.platform === 'darwin') {
+      const icnsSrc = path.join(__dirname, 'icon.icns');
+      const macCmd = path.join(ROOT_DIR, 'E2E-Test-Runner-macOS.command');
+      if (!fs.existsSync(icnsSrc) || !fs.existsSync(macCmd)) return;
+
+      const appDir = path.join(ROOT_DIR, 'E2E Test Runner.app');
+      const contentsDir = path.join(appDir, 'Contents');
+      const macosDir = path.join(contentsDir, 'MacOS');
+      const resDir = path.join(contentsDir, 'Resources');
+      fs.mkdirSync(macosDir, { recursive: true });
+      fs.mkdirSync(resDir, { recursive: true });
+
+      const plist = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key>
+  <string>E2E Test Runner</string>
+  <key>CFBundleDisplayName</key>
+  <string>E2E Test Runner</string>
+  <key>CFBundleIdentifier</key>
+  <string>com.e2etestrunner.app</string>
+  <key>CFBundleVersion</key>
+  <string>${getAppVersion()}</string>
+  <key>CFBundleShortVersionString</key>
+  <string>${getAppVersion()}</string>
+  <key>CFBundleExecutable</key>
+  <string>launch</string>
+  <key>CFBundleIconFile</key>
+  <string>icon.icns</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>LSUIElement</key>
+  <true/>
+</dict>
+</plist>
+`;
+      const launcher = `#!/usr/bin/env bash
+APP_DIR="$(cd "$(dirname "$0")/../../.." && pwd)"
+CMD_FILE="\${APP_DIR}/E2E-Test-Runner-macOS.command"
+if [ ! -d "\${APP_DIR}/node_modules/@playwright" ]; then
+  open -a Terminal "$CMD_FILE"
+else
+  exec "$CMD_FILE" >/tmp/e2e-test-runner-launch.log 2>&1
+fi
+`;
+      fs.writeFileSync(path.join(contentsDir, 'Info.plist'), plist, 'utf8');
+      const launchPath = path.join(macosDir, 'launch');
+      fs.writeFileSync(launchPath, launcher, 'utf8');
+      fs.chmodSync(launchPath, 0o755);
+      fs.writeFileSync(path.join(resDir, 'icon.icns'), fs.readFileSync(icnsSrc));
+      // Touch .app so Finder refreshes the icon immediately
+      const now = new Date();
+      fs.utimesSync(appDir, now, now);
+    } else if (process.platform === 'win32') {
+      const icoSrc = path.join(__dirname, 'icon.ico');
+      const winBat = path.join(ROOT_DIR, 'E2E-Test-Runner-Windows.bat');
+      const lnkPath = path.join(ROOT_DIR, 'E2E Test Runner.lnk');
+      if (!fs.existsSync(icoSrc) || !fs.existsSync(winBat) || fs.existsSync(lnkPath)) return;
+      execFile(
+        'powershell',
+        [
+          '-NoProfile',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-Command',
+          "$ws = New-Object -ComObject WScript.Shell; $sc = $ws.CreateShortcut($env:LNK_PATH); $sc.TargetPath = $env:BAT_PATH; $sc.WorkingDirectory = $env:APP_ROOT; $sc.IconLocation = $env:ICO_PATH + ',0'; $sc.Description = 'E2E Test Runner'; $sc.Save()",
+        ],
+        {
+          env: { ...process.env, LNK_PATH: lnkPath, BAT_PATH: winBat, APP_ROOT: ROOT_DIR, ICO_PATH: icoSrc },
+          windowsHide: true,
+        },
+        () => {}
+      );
+    }
+  } catch {
+    // ignore non-critical launcher icon creation errors
+  }
+}
+
 server.listen(PORT, HOST, () => {
+  ensureDesktopLauncher();
   console.log(`E2E Test Runner GUI listening at http://${HOST}:${PORT}`);
 });

@@ -28,3 +28,4 @@ run-e2e.command
 Thumbs.db
 *.log
 *.lnk
+E2E Test Runner.app/
