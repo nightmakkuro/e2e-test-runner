@@ -27,3 +27,4 @@ run-e2e.command
 .DS_Store
 Thumbs.db
 *.log
+*.lnk

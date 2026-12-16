@@ -97,6 +97,19 @@ if [ ! -f "${ROOT_DIR}/.env" ] && [ -f "${ROOT_DIR}/.env.example" ]; then
   cp "${ROOT_DIR}/.env.example" "${ROOT_DIR}/.env"
 fi
 
+# 4.5 ตั้งไอคอนแอพให้ไฟล์เข้าโปรแกรมใน Finder (ทำงานเงียบๆ ไม่หน่วงเวลา)
+if [ -f "${ROOT_DIR}/gui/icon.png" ]; then
+  osascript -l JavaScript -e '
+    ObjC.import("AppKit");
+    function run(argv) {
+      var img = $.NSImage.alloc.initWithContentsOfFile(argv[0]);
+      if (img && !img.isNil()) {
+        $.NSWorkspace.sharedWorkspace.setIconForFileOptions(img, argv[1], 0);
+      }
+    }
+  ' "${ROOT_DIR}/gui/icon.png" "${ROOT_DIR}/E2E-Test-Runner-macOS.command" >/dev/null 2>&1 &
+fi
+
 # 5. สตาร์ทเซิร์ฟเวอร์ GUI หากยังไม่รัน
 if ! curl -sf "${URL}/api/health" >/dev/null 2>&1; then
   echo "⏳ กำลังเปิดเซิร์ฟเวอร์ GUI..."

@@ -117,6 +117,20 @@ if not exist "%ROOT_DIR%\.env" (
   if exist "%ROOT_DIR%\.env.example" copy "%ROOT_DIR%\.env.example" "%ROOT_DIR%\.env" >nul
 )
 
+:: 4.5 สร้างทางลัดพร้อมไอคอนแอพ (E2E Test Runner.lnk) ในโฟลเดอร์ให้อัตโนมัติ (ทำครั้งเดียว)
+if exist "%ROOT_DIR%\gui\icon.ico" (
+  if not exist "%ROOT_DIR%\E2E Test Runner.lnk" (
+    powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+      "$ws = New-Object -ComObject WScript.Shell;" ^
+      "$sc = $ws.CreateShortcut((Join-Path $env:ROOT_DIR 'E2E Test Runner.lnk'));" ^
+      "$sc.TargetPath = Join-Path $env:ROOT_DIR 'E2E-Test-Runner-Windows.bat';" ^
+      "$sc.WorkingDirectory = $env:ROOT_DIR;" ^
+      "$sc.IconLocation = (Join-Path $env:ROOT_DIR 'gui\icon.ico') + ',0';" ^
+      "$sc.Description = 'E2E Test Runner';" ^
+      "$sc.Save()" >nul 2>&1
+  )
+)
+
 :: 5. สตาร์ทเซิร์ฟเวอร์ GUI หากยังไม่รัน (เปิดแยกหน้าต่างแบบซ่อน เพื่อไม่ให้ดับเมื่อปิดหน้าต่าง CMD)
 curl -sf "%URL%/api/health" >nul 2>&1
 if errorlevel 1 (

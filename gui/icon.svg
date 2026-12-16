@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" />
+      <stop offset="100%" stop-color="#0ea5e9" />
+    </linearGradient>
+    <linearGradient id="checkGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22c55e" />
+      <stop offset="100%" stop-color="#16a34a" />
+    </linearGradient>
+  </defs>
+  <!-- Rounded App Tile -->
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#bgGrad)" />
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="4" />
+  <!-- Play Triangle -->
+  <path d="M92 74 C92 65 102 60 110 65 L186 113 C193 118 193 128 186 133 L110 181 C102 186 92 181 92 172 Z" fill="#ffffff" />
+  <!-- Passed Checkmark Badge -->
+  <circle cx="194" cy="194" r="46" fill="#ffffff" />
+  <circle cx="194" cy="194" r="38" fill="url(#checkGrad)" />
+  <path d="M175 194 L188 207 L214 181" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" />
+</svg>

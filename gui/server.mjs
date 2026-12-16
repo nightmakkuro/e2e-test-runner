@@ -1323,6 +1323,22 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if ((req.method === 'GET' || req.method === 'HEAD') && pathname === '/favicon.ico') {
+      serveFileWithRange(req, res, path.join(__dirname, 'icon.ico'));
+      return;
+    }
+
+    if (
+      (req.method === 'GET' || req.method === 'HEAD') &&
+      (pathname === '/gui/icon.svg' ||
+        pathname === '/gui/icon.png' ||
+        pathname === '/gui/icon.ico' ||
+        pathname === '/gui/manifest.json')
+    ) {
+      serveFileWithRange(req, res, path.join(__dirname, path.basename(pathname)));
+      return;
+    }
+
     if (req.method === 'GET' && pathname === '/api/health') {
       sendJson(res, 200, { ok: true, pid: process.pid, port: PORT, version: getAppVersion() });
       return;
