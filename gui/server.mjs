@@ -430,6 +430,51 @@ function getAllProjects() {
   return projects.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
 }
 
+function sanitizeBaseUrl(rawUrl) {
+  let u = String(rawUrl || '').trim();
+  u = u.replace(/\/login\.xhtml(?:\?.*)?$/i, '');
+  u = u.replace(/\/+$/, '');
+  return u;
+}
+
+function ensureProjectAuthSetup(projectName) {
+  if (!isSafeSegment(projectName)) return;
+  const projectDir = path.join(ROOT_DIR, projectName);
+  if (!fs.existsSync(projectDir)) return;
+  const authSetupPath = path.join(projectDir, 'auth.setup.ts');
+  if (fs.existsSync(authSetupPath)) return;
+
+  const settings = getSafeSettings(projectName);
+  if (!settings.testUser) return;
+
+  const template = `import { test as setup } from '@playwright/test';
+import * as fs from 'fs';
+import * as path from 'path';
+import { login } from '../helpers/primefaces';
+
+const PROJECT_NAME = process.env.TEST_PROJECT || path.basename(__dirname);
+const authFile =
+  PROJECT_NAME === 'Cashier'
+    ? path.resolve(__dirname, '../playwright/.auth/user.json')
+    : path.resolve(__dirname, \`../playwright/.auth/\${PROJECT_NAME.toLowerCase()}.json\`);
+const TEST_USER = process.env.TEST_USER || '';
+const TEST_PASS = process.env.TEST_PASS || '';
+
+setup('authenticate once for all tests', async ({ page }) => {
+  fs.mkdirSync(path.dirname(authFile), { recursive: true });
+  if (!TEST_USER || !TEST_PASS) {
+    fs.writeFileSync(authFile, JSON.stringify({ cookies: [], origins: [] }, null, 2));
+    setup.skip(true, 'กรุณาตั้งค่า TEST_USER และ TEST_PASS ก่อนรัน');
+    return;
+  }
+
+  await login(page, TEST_USER, TEST_PASS);
+  await page.context().storageState({ path: authFile });
+});
+`;
+  fs.writeFileSync(authSetupPath, template, 'utf8');
+}
+
 function createProject({ name, baseUrl, testUser, testPass }) {
   const cleanName = String(name || '').trim();
   if (!/^[a-zA-Z0-9ก-๙ _-]{1,40}$/.test(cleanName) || !isSafeSegment(cleanName)) {
@@ -442,12 +487,14 @@ function createProject({ name, baseUrl, testUser, testPass }) {
   fs.mkdirSync(projectDir, { recursive: true });
 
   const envLines = [];
-  if (baseUrl && String(baseUrl).trim()) envLines.push(`BASE_URL=${String(baseUrl).trim()}`);
+  const cleanUrl = sanitizeBaseUrl(baseUrl);
+  if (cleanUrl) envLines.push(`BASE_URL=${cleanUrl}`);
   if (testUser && String(testUser).trim()) envLines.push(`TEST_USER=${String(testUser).trim()}`);
   if (testPass && String(testPass).trim()) envLines.push(`TEST_PASS=${String(testPass).trim()}`);
   if (envLines.length > 0) {
     fs.writeFileSync(path.join(projectDir, '.env'), `${envLines.join('\n')}\n`, 'utf8');
   }
+  ensureProjectAuthSetup(cleanName);
 
   return { name: cleanName, dir: projectDir };
 }
@@ -484,7 +531,7 @@ function updateProject({ currentName, newName, baseUrl, testUser, testPass }) {
   const nextEnv = { ...existingEnv };
 
   if (baseUrl !== undefined) {
-    const cleanUrl = String(baseUrl).trim();
+    const cleanUrl = sanitizeBaseUrl(baseUrl);
     if (cleanUrl) nextEnv.BASE_URL = cleanUrl;
     else delete nextEnv.BASE_URL;
   }
@@ -504,6 +551,7 @@ function updateProject({ currentName, newName, baseUrl, testUser, testPass }) {
   } else if (fs.existsSync(envPath)) {
     fs.rmSync(envPath, { force: true });
   }
+  ensureProjectAuthSetup(targetName);
 
   return { name: targetName, dir: targetDir };
 }
@@ -947,6 +995,7 @@ function runNextInQueue() {
     return;
   }
 
+  ensureProjectAuthSetup(screen.project);
   const settings = getSafeSettings(screen.project);
   const label = `${screen.project} / ${screen.code} (รอบที่ ${screen.round})`;
   runnerState.running = true;

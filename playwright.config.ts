@@ -84,7 +84,10 @@ export default defineConfig({
     ['./helpers/thai-html-reporter.ts', { projectName: PROJECT_NAME, reportSubdir: 'report' }],
   ],
   use: {
-    baseURL: (process.env.BASE_URL || 'http://localhost:8080').replace(/\/?$/, '/'),
+    baseURL: (process.env.BASE_URL || 'http://localhost:8080')
+      .trim()
+      .replace(/\/login\.xhtml(?:\?.*)?$/i, '')
+      .replace(/\/?$/, '/'),
     ignoreHTTPSErrors: true,
     screenshot: 'on',
     trace: 'on',
