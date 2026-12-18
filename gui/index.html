@@ -1441,21 +1441,21 @@
           <div style="font-size:12px;color:var(--green);">
             ✅ ปลอดภัย: โปรเจกต์, ไฟล์ทดสอบ, Report, วิดีโอ และรหัสผ่านเดิมจะอยู่ครบ 100%
           </div>
-          <div style="border-top:1px dashed var(--border);padding-top:10px;margin-top:2px;">
-            <label class="field-label" for="githubTokenInput" style="display:flex;justify-content:space-between;align-items:center;">
-              <span>🔑 GitHub Token (สำหรับ Private Repo)</span>
+          <details id="githubTokenDetails" style="border-top:1px dashed var(--border);padding-top:10px;margin-top:2px;">
+            <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--muted);display:flex;justify-content:space-between;align-items:center;list-style:none;">
+              <span>▸ ตั้งค่า Token (สำหรับผู้ดูแล)</span>
               <span id="githubTokenStatus" style="font-size:11px;font-weight:600;color:var(--muted);">ยังไม่ได้ตั้งค่า</span>
-            </label>
-            <div class="path-row">
+            </summary>
+            <div class="path-row" style="margin-top:8px;">
               <input
                 id="githubTokenInput"
                 type="password"
                 class="form-input"
-                placeholder="วาง github_pat_... หรือ ghp_... (ตั้งค่าครั้งเดียว)"
+                placeholder="วาง github_pat_... (ตั้งค่าครั้งเดียว)"
               />
               <button class="btn btn-sm" id="btnSaveGithubToken">บันทึก</button>
             </div>
-          </div>
+          </details>
         </div>
 
         <div class="divider-text">— หรืออัปเดตจากไฟล์ .zip (กรณีไม่ได้ต่อ GitHub) —</div>
@@ -1483,7 +1483,7 @@
 
   <script>
     const state = {
-      version: '2.0.5',
+      version: '2.0.7',
       hasGithubToken: false,
       projects: [],
       screens: [],
